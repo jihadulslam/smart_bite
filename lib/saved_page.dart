@@ -6,6 +6,7 @@ import 'explore_page.dart';
 import 'grocery_page.dart';
 import 'profile_page.dart';
 import 'login_page.dart';
+import 'recipe_detail_page.dart';
 
 class SavedPage extends StatelessWidget {
   final bool showBackButton;
@@ -172,88 +173,106 @@ class SavedPage extends StatelessWidget {
                   final String imageUrl = data['imageUrl'] ?? data['image'] ?? '';
                   final String recipeId = docs[index].id;
 
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RecipeDetailPage(
+                            recipeId: recipeId,
+                            recipeData: {
+                              'title': title,
+                              'time': time,
+                              'tag': region,
+                              'imageUrl': imageUrl,
+                            },
+                          ),
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: imageUrl.isNotEmpty
-                              ? Image.network(
-                                  imageUrl,
-                                  width: 75,
-                                  height: 75,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: imageUrl.isNotEmpty
+                                ? Image.network(
+                                    imageUrl,
+                                    width: 75,
+                                    height: 75,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      width: 75,
+                                      height: 75,
+                                      color: const Color(0xFFF3EAEB),
+                                      child: const Icon(Icons.restaurant, color: primaryColor),
+                                    ),
+                                  )
+                                : Container(
                                     width: 75,
                                     height: 75,
                                     color: const Color(0xFFF3EAEB),
                                     child: const Icon(Icons.restaurant, color: primaryColor),
                                   ),
-                                )
-                              : Container(
-                                  width: 75,
-                                  height: 75,
-                                  color: const Color(0xFFF3EAEB),
-                                  child: const Icon(Icons.restaurant, color: primaryColor),
-                                ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '$time · $region',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
                           ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.bookmark, color: primaryColor),
-                          onPressed: () async {
-                            await FirebaseFirestore.instance
-                                .collection('users')
-                                .doc(user.uid)
-                                .collection('saved_recipes')
-                                .doc(recipeId)
-                                .delete();
-
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Removed from saved recipes'),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
+                                  ),
                                 ),
-                              );
-                            }
-                          },
-                        ),
-                      ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$time · $region',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.bookmark, color: primaryColor),
+                            onPressed: () async {
+                              await FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(user.uid)
+                                  .collection('saved_recipes')
+                                  .doc(recipeId)
+                                  .delete();
+
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Removed from saved recipes'),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },

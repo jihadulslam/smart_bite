@@ -466,181 +466,207 @@ class _ProfilePageState extends State<ProfilePage> {
               final String displayName = data?['fullName'] ??
                   user.displayName ??
                   (user.email != null ? user.email!.split('@')[0] : 'SmartBite User');
+              final String displayLocation =
+                  (data?['location']?.toString().isNotEmpty ?? false)
+                      ? data!['location'].toString()
+                      : userLocation;
+              final List<String> dietTags = data?['dietTags'] is List
+                  ? List<String>.from(data!['dietTags'])
+                  : [];
+              final List<String> healthConditions = data?['healthConditions'] is List
+                  ? List<String>.from(data!['healthConditions'])
+                  : [];
+              final List<String> shownTags = dietTags.isNotEmpty
+                  ? dietTags
+                  : (healthConditions.isNotEmpty
+                      ? healthConditions
+                      : ['Diabetic Friendly', 'Low Sugar']);
+              final String profession =
+                  (data?['profession']?.toString().isNotEmpty ?? false)
+                      ? data!['profession'].toString()
+                      : 'Not set';
+              final List<String> foodPrefs = data?['foodPreferences'] is List
+                  ? List<String>.from(data!['foodPreferences'])
+                  : [];
+              final String summaryText = foodPrefs.isNotEmpty
+                  ? 'Personalized for: ${foodPrefs.take(3).join(' · ')}'
+                  : 'Tap edit to personalize your meals and health preferences.';
 
               final ImageProvider? profileImage = _getProfileImage(
                 data?['profilePicBase64'],
                 data?['profilePic'] ?? user.photoURL,
               );
 
-              return Container(
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+              return Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: _isUploadingPhoto ? null : _showImagePickerOptions,
-                      child: Stack(
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          CircleAvatar(
-                            radius: 38,
-                            backgroundColor: const Color(0xFFF3EAEB),
-                            backgroundImage: profileImage,
-                            child: _isUploadingPhoto
-                                ? CircularProgressIndicator(
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: _isUploadingPhoto ? null : _showImagePickerOptions,
+                          child: Stack(
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              CircleAvatar(
+                                radius: 38,
+                                backgroundColor: const Color(0xFFF3EAEB),
+                                backgroundImage: profileImage,
+                                child: _isUploadingPhoto
+                                    ? CircularProgressIndicator(
+                                        color: _primaryColor,
+                                        strokeWidth: 2.5,
+                                      )
+                                    : (profileImage == null
+                                        ? const Text('👨🏻', style: TextStyle(fontSize: 40))
+                                        : null),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: _primaryColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayName,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                displayLocation,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (context) => const EditProfilePage()),
+                                  );
+                                },
+                                child: Text(
+                                  AppLang.t('edit_profile'),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
                                     color: _primaryColor,
-                                    strokeWidth: 2.5,
-                                  )
-                                : (profileImage == null
-                                    ? const Text('👨🏻', style: TextStyle(fontSize: 40))
-                                    : null),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: _primaryColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                            child: const Icon(Icons.camera_alt, size: 12, color: Colors.white),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            displayName,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            userLocation,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (context) => const EditProfilePage()),
-                              );
-                            },
-                            child: Text(
-                              AppLang.t('edit_profile'),
-                              style: TextStyle(
-                                fontSize: 14,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(18.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              AppLang.t('made_for_you'),
+                              style: const TextStyle(
+                                fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: _primaryColor,
+                                color: Colors.black87,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => const PreferencesPage()),
+                                );
+                              },
+                              child: Icon(Icons.edit_outlined, color: _primaryColor, size: 20),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          AppLang.t('health_condition'),
+                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: shownTags.map(_buildGreenChip).toList(),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              AppLang.t('profession'),
+                              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                            ),
+                            Text(
+                              profession,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          summaryText,
+                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
-          ),
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.all(18.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      AppLang.t('made_for_you'),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const PreferencesPage()),
-                        );
-                      },
-                      child: Icon(Icons.edit_outlined, color: _primaryColor, size: 20),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  AppLang.t('health_condition'),
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _buildGreenChip('Diabetic Friendly'),
-                    const SizedBox(width: 8),
-                    _buildGreenChip('Low Sugar'),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      AppLang.t('profession'),
-                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                    ),
-                    const Text(
-                      'School teacher',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Quick meals for your busy weekdays.',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 22),
 
@@ -755,7 +781,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                           width: 75,
                                           height: 75,
                                           fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
+                                          errorBuilder: (_, _, _) => Container(
                                             width: 75,
                                             height: 75,
                                             color: const Color(0xFFF3EAEB),

@@ -7,7 +7,7 @@ import 'explore_page.dart';
 import 'grocery_page.dart';
 import 'saved_page.dart';
 import 'profile_page.dart';
-import 'login_page.dart';
+import 'meal_plan_page.dart';
 import 'app_language.dart';
 
 class HomePage extends StatefulWidget {
@@ -83,12 +83,16 @@ class _HomePageState extends State<HomePage> {
     final List<String> matched = [];
 
     // রেসিপির ট্যাগ, ক্যাটাগরি ও টাইটেল একসাথে ছোট হাতের অক্ষরে নেওয়া
-    final List<String> recipeTags = recipe['tags'] is List
-        ? List<String>.from(recipe['tags']).map((e) => e.toLowerCase()).toList()
-        : [];
+    final List<String> recipeTags = [
+      if (recipe['tags'] is List)
+        ...List<String>.from(recipe['tags']).map((e) => e.toLowerCase()),
+      if (recipe['healthTags'] is List)
+        ...List<String>.from(recipe['healthTags']).map((e) => e.toLowerCase()),
+    ];
     final String searchableText = [
       recipe['title']?.toString() ?? '',
       recipe['category']?.toString() ?? '',
+      recipe['tag']?.toString() ?? '',
       recipe['description']?.toString() ?? '',
       ...recipeTags,
     ].join(' ').toLowerCase();
@@ -231,9 +235,13 @@ class _HomePageState extends State<HomePage> {
                 return const Center(child: Text('No recipes available yet.'));
               }
 
-              // প্রতিটি রেসিপির সাথে কতগুলো ট্যাগ মিলছে তা হিসাব করা
+              // যেগুলোর status pending/rejected না, সেগুলো নেওয়া ও স্কোর হিসাব করা
               final List<Map<String, dynamic>> scoredRecipes =
-                  recipeSnapshot.data!.docs.map((doc) {
+                  recipeSnapshot.data!.docs.where((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                final status = data['status']?.toString().toLowerCase();
+                return status == null || status.isEmpty || status == 'approved';
+              }).map((doc) {
                 final data = doc.data() as Map<String, dynamic>;
                 final matched = _getMatchedTags(data, allUserTags, dailyRoutines);
                 return {
@@ -243,6 +251,10 @@ class _HomePageState extends State<HomePage> {
                   'score': matched.length,
                 };
               }).toList();
+
+              if (scoredRecipes.isEmpty) {
+                return const Center(child: Text('No approved recipes available yet.'));
+              }
 
               // যেগুলোর ম্যাচিং স্কোর বেশি সেগুলো সবার আগে দেখাবে
               scoredRecipes.sort(
@@ -264,8 +276,15 @@ class _HomePageState extends State<HomePage> {
 
                   return GestureDetector(
                     onTap: () {
-                      // এখানে আপনার RecipeDetailPage-এ পাঠাবেন
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const RecipeDetailPage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RecipeDetailPage(
+                            recipeId: item['id'] as String,
+                            recipeData: data,
+                          ),
+                        ),
+                      );
                     },
                     child: Container(
                       width: 180,
@@ -294,7 +313,7 @@ class _HomePageState extends State<HomePage> {
                                     height: 115,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                    errorBuilder: (_, _, _) => Container(
                                       height: 115,
                                       color: const Color(0xFFF3EAEB),
                                       child: const Icon(
@@ -431,12 +450,18 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(width: 12),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.15),
+                            color: Colors.white.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
-                            icon: const Icon(Icons.notifications_outlined, size: 24, color: Colors.white),
-                            onPressed: () {},
+                            icon: const Icon(Icons.calendar_month_outlined, size: 24, color: Colors.white),
+                            tooltip: 'Weekly Meal Plan',
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => const MealPlanPage()),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -444,13 +469,27 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 24),
 
                     TextField(
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ExplorePage(initialQuery: value),
+                          ),
+                        );
+                      },
                       decoration: InputDecoration(
                         hintText: 'Search recipes, ingredients...',
                         hintStyle: TextStyle(color: Colors.grey.shade400),
                         prefixIcon: Icon(Icons.search, color: _primaryColor),
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.tune, color: Colors.black54),
-                          onPressed: () {},
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const ExplorePage()),
+                            );
+                          },
                         ),
                         filled: true,
                         fillColor: Colors.white,
@@ -505,6 +544,56 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 24),
 
+                    // Weekly Meal Plan Quick Access Card
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const MealPlanPage()),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF9EBEC),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: _primaryColor,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.calendar_today, color: Colors.white, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Plan your week',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Organize breakfast, lunch & dinner',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.arrow_forward_ios, size: 16, color: _primaryColor),
+                          ],
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 24),
 
                     _buildRecommendedSection(),
@@ -570,122 +659,31 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCategoryItem(String name, IconData icon) {
-    return Container(
-      width: 70,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: _primaryColor, size: 26),
-          const SizedBox(height: 6),
-          Text(
-            name,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecipeCard({
-    required String title,
-    required String tag,
-    required String time,
-    required String calories,
-    required String imageUrl,
-  }) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const RecipeDetailPage()),
+          MaterialPageRoute(
+            builder: (context) => ExplorePage(initialDistrict: name),
+          ),
         );
       },
       child: Container(
+        width: 70,
+        margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey.shade200),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: Image.network(
-                    imageUrl,
-                    height: 150,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.85),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      tag,
-                      style: TextStyle(
-                        color: _primaryColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: CircleAvatar(
-                    backgroundColor: Colors.white.withOpacity(0.85),
-                    radius: 16,
-                    child: Icon(Icons.bookmark_border, color: _primaryColor, size: 20),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$time • $calories',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
+            Icon(icon, color: _primaryColor, size: 26),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
