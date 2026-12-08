@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'home_page.dart';
 import 'explore_page.dart';
 import 'grocery_page.dart';
@@ -11,12 +13,15 @@ import 'recipe_detail_page.dart';
 class SavedPage extends StatelessWidget {
   final bool showBackButton;
 
-  const SavedPage({super.key, this.showBackButton = false});
+  const SavedPage({
+    super.key,
+    this.showBackButton = false,
+  });
+
+  static const Color primaryColor = Color(0xFF7A232E);
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryColor = Color(0xFF7A232E);
-
     return Scaffold(
       backgroundColor: const Color(0xFFFAF9F9),
       appBar: AppBar(
@@ -25,9 +30,12 @@ class SavedPage extends StatelessWidget {
         automaticallyImplyLeading: false,
         leading: showBackButton
             ? IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () => Navigator.pop(context),
-              )
+          icon: const Icon(
+            Icons.arrow_back,
+            color: Colors.white,
+          ),
+          onPressed: () => Navigator.pop(context),
+        )
             : null,
         title: const Text(
           'Saved Recipes',
@@ -48,18 +56,27 @@ class SavedPage extends StatelessWidget {
           }
 
           final user = authSnapshot.data;
+
           if (user == null) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.bookmark_border, size: 72, color: Colors.grey),
+                    const Icon(
+                      Icons.bookmark_border,
+                      size: 72,
+                      color: Colors.grey,
+                    ),
                     const SizedBox(height: 16),
                     const Text(
                       'Please log in to view saved recipes.',
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton(
@@ -72,12 +89,17 @@ class SavedPage extends StatelessWidget {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const LoginPage()),
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
                         );
                       },
                       child: const Text(
                         'Log In Now',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
@@ -86,7 +108,7 @@ class SavedPage extends StatelessWidget {
             );
           }
 
-          return StreamBuilder<QuerySnapshot>(
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('users')
                 .doc(user.uid)
@@ -112,21 +134,25 @@ class SavedPage extends StatelessWidget {
                 );
               }
 
-              final docs = List<QueryDocumentSnapshot>.from(
+              final docs = List<
+                  QueryDocumentSnapshot<Map<String, dynamic>>>.from(
                 snapshot.data?.docs ?? [],
               );
 
-              // savedAt থাকলে নতুনগুলো আগে দেখাবে, না থাকলেও রেসিপি হাইড হবে না
+              // Show recently saved recipes first.
               docs.sort((a, b) {
-                final aData = a.data() as Map<String, dynamic>;
-                final bData = b.data() as Map<String, dynamic>;
-                final aTime = aData['savedAt'] is Timestamp
-                    ? (aData['savedAt'] as Timestamp).millisecondsSinceEpoch
+                final aTime = a.data()['savedAt'];
+                final bTime = b.data()['savedAt'];
+
+                final aMillis = aTime is Timestamp
+                    ? aTime.millisecondsSinceEpoch
                     : 0;
-                final bTime = bData['savedAt'] is Timestamp
-                    ? (bData['savedAt'] as Timestamp).millisecondsSinceEpoch
+
+                final bMillis = bTime is Timestamp
+                    ? bTime.millisecondsSinceEpoch
                     : 0;
-                return bTime.compareTo(aTime);
+
+                return bMillis.compareTo(aMillis);
               });
 
               if (docs.isEmpty) {
@@ -134,7 +160,11 @@ class SavedPage extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.bookmark_border, size: 80, color: Colors.grey),
+                      const Icon(
+                        Icons.bookmark_border,
+                        size: 80,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(height: 16),
                       const Text(
                         'এখনো কোনো কিছু saved করা হয়নি',
@@ -149,12 +179,17 @@ class SavedPage extends StatelessWidget {
                         onPressed: () {
                           Navigator.pushReplacement(
                             context,
-                            MaterialPageRoute(builder: (context) => const ExplorePage()),
+                            MaterialPageRoute(
+                              builder: (context) => const ExplorePage(),
+                            ),
                           );
                         },
                         child: const Text(
                           'Explore and save your favorite recipes.',
-                          style: TextStyle(fontSize: 14, color: primaryColor),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: primaryColor,
+                          ),
                         ),
                       ),
                     ],
@@ -166,12 +201,21 @@ class SavedPage extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 itemCount: docs.length,
                 itemBuilder: (context, index) {
-                  final data = docs[index].data() as Map<String, dynamic>;
-                  final String title = data['title'] ?? 'Saved Recipe';
-                  final String time = data['time'] ?? '30 min';
-                  final String region = data['region'] ?? 'Bangladesh';
-                  final String imageUrl = data['imageUrl'] ?? data['image'] ?? '';
-                  final String recipeId = docs[index].id;
+                  final data = docs[index].data();
+
+                  final title =
+                      data['title']?.toString() ?? 'Saved Recipe';
+
+                  final time =
+                      data['time']?.toString() ?? '30 min';
+
+                  final region =
+                      data['region']?.toString() ?? 'Bangladesh';
+
+                  final imageUrl =
+                  (data['imageUrl'] ?? data['image'] ?? '').toString();
+
+                  final recipeId = docs[index].id;
 
                   return GestureDetector(
                     onTap: () {
@@ -181,6 +225,7 @@ class SavedPage extends StatelessWidget {
                           builder: (_) => RecipeDetailPage(
                             recipeId: recipeId,
                             recipeData: {
+                              ...data,
                               'title': title,
                               'time': time,
                               'tag': region,
@@ -210,23 +255,15 @@ class SavedPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                             child: imageUrl.isNotEmpty
                                 ? Image.network(
-                                    imageUrl,
-                                    width: 75,
-                                    height: 75,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Container(
-                                      width: 75,
-                                      height: 75,
-                                      color: const Color(0xFFF3EAEB),
-                                      child: const Icon(Icons.restaurant, color: primaryColor),
-                                    ),
-                                  )
-                                : Container(
-                                    width: 75,
-                                    height: 75,
-                                    color: const Color(0xFFF3EAEB),
-                                    child: const Icon(Icons.restaurant, color: primaryColor),
-                                  ),
+                              imageUrl,
+                              width: 75,
+                              height: 75,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return _imagePlaceholder();
+                              },
+                            )
+                                : _imagePlaceholder(),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -235,6 +272,8 @@ class SavedPage extends StatelessWidget {
                               children: [
                                 Text(
                                   title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
@@ -253,14 +292,39 @@ class SavedPage extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.bookmark, color: primaryColor),
+                            icon: const Icon(
+                              Icons.bookmark,
+                              color: primaryColor,
+                            ),
                             onPressed: () async {
-                              await FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(user.uid)
-                                  .collection('saved_recipes')
-                                  .doc(recipeId)
-                                  .delete();
+                              try {
+                                await FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(user.uid)
+                                    .collection('saved_recipes')
+                                    .doc(recipeId)
+                                    .delete();
+
+                                if (!context.mounted) return;
+
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Removed from saved recipes',
+                                    ),
+                                  ),
+                                );
+                              } catch (e) {
+                                if (!context.mounted) return;
+
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Could not remove recipe: $e',
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                           ),
                         ],
@@ -279,22 +343,30 @@ class SavedPage extends StatelessWidget {
           if (index == 0) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const HomePage()),
+              MaterialPageRoute(
+                builder: (context) => const HomePage(),
+              ),
             );
           } else if (index == 1) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const ExplorePage()),
+              MaterialPageRoute(
+                builder: (context) => const ExplorePage(),
+              ),
             );
           } else if (index == 2) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const GroceryPage()),
+              MaterialPageRoute(
+                builder: (context) => const GroceryPage(),
+              ),
             );
           } else if (index == 4) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const ProfilePage()),
+              MaterialPageRoute(
+                builder: (context) => const ProfilePage(),
+              ),
             );
           }
         },
@@ -331,6 +403,18 @@ class SavedPage extends StatelessWidget {
             label: 'Profile',
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _imagePlaceholder() {
+    return Container(
+      width: 75,
+      height: 75,
+      color: const Color(0xFFF3EAEB),
+      child: const Icon(
+        Icons.restaurant,
+        color: primaryColor,
       ),
     );
   }

@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'welcome_page.dart';
 import 'edit_profile_page.dart';
 import 'help_support_page.dart';
@@ -21,6 +23,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final Color _primaryColor = const Color(0xFF7A232E);
   final Color _bgColor = const Color(0xFFFAF9F9);
+
   final int _currentIndex = 4;
 
   bool mealReminders = true;
@@ -36,12 +39,15 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _loadSettings() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+
     try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
           .get();
+
       final data = doc.data();
+
       if (data != null && mounted) {
         setState(() {
           mealReminders = data['notificationsEnabled'] ?? true;
@@ -49,13 +55,19 @@ class _SettingsPageState extends State<SettingsPage> {
           offersPromotions = data['offersPromotionsEnabled'] ?? false;
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Settings loading error: $e');
+    }
   }
 
   Future<void> _updateUserSetting(String field, dynamic value) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .set({
       field: value,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
@@ -66,7 +78,9 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -75,26 +89,115 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 16),
             const Text(
               'Language',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             for (final lang in ['English', 'বাংলা'])
               ListTile(
                 title: Text(lang),
                 trailing: AppLang.current.value == lang
-                    ? Icon(Icons.check_circle, color: _primaryColor)
+                    ? Icon(
+                  Icons.check_circle,
+                  color: _primaryColor,
+                )
                     : null,
                 onTap: () async {
                   AppLang.setLanguage(lang);
                   Navigator.pop(sheetContext);
-                  setState(() {});
-                  await _updateUserSetting('language', lang);
+
+                  if (mounted) {
+                    setState(() {});
+                  }
+
+                  try {
+                    await _updateUserSetting('language', lang);
+                  } catch (e) {
+                    debugPrint('Language save error: $e');
+                  }
                 },
               ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _changeMealReminders(bool value) async {
+    setState(() {
+      mealReminders = value;
+    });
+
+    try {
+      if (value) {
+        await NotificationService.requestPermission();
+        await NotificationService.scheduleDailyReminder();
+      } else {
+        await NotificationService.cancelAll();
+      }
+
+      await _updateUserSetting('notificationsEnabled', value);
+    } catch (e) {
+      debugPrint('Meal reminder update error: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not update meal reminders: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _changeFoodStories(bool value) async {
+    setState(() {
+      foodStories = value;
+    });
+
+    try {
+      await _updateUserSetting('foodStoriesEnabled', value);
+    } catch (e) {
+      debugPrint('Food stories update error: $e');
+    }
+  }
+
+  Future<void> _changeOffersPromotions(bool value) async {
+    setState(() {
+      offersPromotions = value;
+    });
+
+    try {
+      await _updateUserSetting('offersPromotionsEnabled', value);
+    } catch (e) {
+      debugPrint('Offers update error: $e');
+    }
+  }
+
+  Future<void> _logout() async {
+    try {
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const WelcomePage(),
+        ),
+            (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Logout failed: $e'),
+        ),
+      );
+    }
   }
 
   @override
@@ -105,7 +208,10 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: _primaryColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(
+            Icons.arrow_back,
+            color: Colors.white,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -116,6 +222,15 @@ class _SettingsPageState extends State<SettingsPage> {
             fontSize: 20,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.more_horiz,
+              color: Colors.white,
+            ),
+            onPressed: () {},
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 20),
@@ -123,6 +238,7 @@ class _SettingsPageState extends State<SettingsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSectionHeader('ACCOUNT & PREFERENCES'),
+
             _buildListTile(
               Icons.person_outline,
               'Account details',
@@ -130,10 +246,13 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const EditProfilePage()),
+                  MaterialPageRoute(
+                    builder: (_) => const EditProfilePage(),
+                  ),
                 );
               },
             ),
+
             _buildListTile(
               Icons.shield_outlined,
               'Privacy & your data',
@@ -144,7 +263,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   builder: (_) => AlertDialog(
                     title: const Text('Privacy & your data'),
                     content: const Text(
-                      'Your health preferences, saved recipes, meal plans, and grocery lists are stored privately under your SmartBite account.',
+                      'Your health preferences, saved recipes, meal plans, '
+                          'and grocery lists are stored privately under your '
+                          'SmartBite account.',
                     ),
                     actions: [
                       TextButton(
@@ -156,56 +277,53 @@ class _SettingsPageState extends State<SettingsPage> {
                 );
               },
             ),
+
             _buildListTile(
               Icons.translate,
               'Language',
               AppLang.current.value,
               onTap: _showLanguagePicker,
             ),
+
             const SizedBox(height: 16),
 
             _buildSectionHeader('NOTIFICATIONS'),
+
             _buildSwitchTile(
               Icons.access_time,
               'Meal reminders',
               mealReminders,
-              (val) async {
-                setState(() => mealReminders = val);
-                if (val) {
-                  await NotificationService.requestPermission();
-                  await NotificationService.scheduleDailyReminder();
-                } else {
-                  await NotificationService.cancelAll();
-                }
-                await _updateUserSetting('notificationsEnabled', val);
-              },
+              _changeMealReminders,
             ),
+
             _buildSwitchTile(
               Icons.article_outlined,
               'Food stories',
               foodStories,
-              (val) async {
-                setState(() => foodStories = val);
-                await _updateUserSetting('foodStoriesEnabled', val);
-              },
+              _changeFoodStories,
             ),
+
             _buildSwitchTile(
               Icons.local_offer_outlined,
               'Offers & promotions',
               offersPromotions,
-              (val) async {
-                setState(() => offersPromotions = val);
-                await _updateUserSetting('offersPromotionsEnabled', val);
-              },
+              _changeOffersPromotions,
             ),
 
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 8,
+              ),
               child: Text(
                 'Reminders at 8 AM, 1 PM and 7:30 PM.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                ),
               ),
             ),
+
             const SizedBox(height: 16),
 
             _buildListTile(
@@ -215,10 +333,13 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                  MaterialPageRoute(
+                    builder: (_) => const HelpSupportPage(),
+                  ),
                 );
               },
             ),
+
             _buildListTile(
               Icons.info_outline,
               'About SmartBite',
@@ -229,10 +350,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   applicationName: 'SmartBite',
                   applicationVersion: 'v1.0.0',
                   applicationLegalese:
-                      'Your smart Bangladeshi kitchen companion.',
+                  'Your smart Bangladeshi kitchen companion.',
                 );
               },
             ),
+
             const SizedBox(height: 32),
 
             Padding(
@@ -242,24 +364,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 height: 50,
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.grey.shade300),
+                    side: BorderSide(
+                      color: Colors.grey.shade300,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     backgroundColor: Colors.white,
                   ),
-                  onPressed: () async {
-                    await FirebaseAuth.instance.signOut();
-                    if (context.mounted) {
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const WelcomePage(),
-                        ),
-                        (route) => false,
-                      );
-                    }
-                  },
+                  onPressed: _logout,
                   child: Text(
                     'Log out',
                     style: TextStyle(
@@ -271,13 +384,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
+
             const SizedBox(height: 16),
+
             Center(
               child: Text(
                 'Your kitchen preferences stay private.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                ),
               ),
             ),
+
             const SizedBox(height: 20),
           ],
         ),
@@ -290,22 +409,30 @@ class _SettingsPageState extends State<SettingsPage> {
           } else if (index == 1) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const ExplorePage()),
+              MaterialPageRoute(
+                builder: (context) => const ExplorePage(),
+              ),
             );
           } else if (index == 2) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const GroceryPage()),
+              MaterialPageRoute(
+                builder: (context) => const GroceryPage(),
+              ),
             );
           } else if (index == 3) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const SavedPage()),
+              MaterialPageRoute(
+                builder: (context) => const SavedPage(),
+              ),
             );
           } else if (index == 4) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const ProfilePage()),
+              MaterialPageRoute(
+                builder: (context) => const ProfilePage(),
+              ),
             );
           }
         },
@@ -348,7 +475,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 8,
+      ),
       child: Text(
         title,
         style: TextStyle(
@@ -362,17 +492,20 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildListTile(
-    IconData icon,
-    String title,
-    String trailingText, {
-    required VoidCallback onTap,
-  }) {
+      IconData icon,
+      String title,
+      String trailingText, {
+        required VoidCallback onTap,
+      }) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       leading: Icon(icon, color: _primaryColor),
       title: Text(
         title,
-        style: const TextStyle(fontSize: 15, color: Colors.black87),
+        style: const TextStyle(
+          fontSize: 15,
+          color: Colors.black87,
+        ),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -380,10 +513,17 @@ class _SettingsPageState extends State<SettingsPage> {
           if (trailingText.isNotEmpty)
             Text(
               trailingText,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade500,
+              ),
             ),
           const SizedBox(width: 8),
-          Icon(Icons.arrow_forward_ios, size: 14, color: _primaryColor),
+          Icon(
+            Icons.arrow_forward_ios,
+            size: 14,
+            color: _primaryColor,
+          ),
         ],
       ),
       onTap: onTap,
@@ -391,17 +531,20 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildSwitchTile(
-    IconData icon,
-    String title,
-    bool value,
-    ValueChanged<bool> onChanged,
-  ) {
+      IconData icon,
+      String title,
+      bool value,
+      ValueChanged<bool> onChanged,
+      ) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       leading: Icon(icon, color: _primaryColor),
       title: Text(
         title,
-        style: const TextStyle(fontSize: 15, color: Colors.black87),
+        style: const TextStyle(
+          fontSize: 15,
+          color: Colors.black87,
+        ),
       ),
       trailing: Switch(
         value: value,
