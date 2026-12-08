@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'signup_page.dart';
 import 'admin_dashboard.dart';
 import 'home_page.dart';
+import 'google_auth_helper.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,7 +19,29 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _obscurePassword = true;
+
+  Future<void> _loginWithGoogle() async {
+    setState(() => _isGoogleLoading = true);
+    try {
+      await GoogleAuthHelper.signInWithGoogle(context);
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Google sign-in failed.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Google sign-in failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
 
   Future<void> _login() async {
     setState(() {
@@ -35,17 +58,11 @@ class _LoginPageState extends State<LoginPage> {
 
       if (mounted) {
         if (email.toLowerCase() == 'admin1@gmail.com') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Welcome to Admin Dashboard!')),
-          );
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const AdminDashboard()),
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Login Successful!')),
-          );
           if (Navigator.canPop(context)) {
             Navigator.pop(context); // Profile থেকে এসে থাকলে আবার Profile-এ ফিরে যাবে
           } else {
@@ -288,19 +305,34 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     elevation: 0,
                   ),
-                  icon: Text(
-                    'G',
-                    style: TextStyle(color: _primaryColor, fontSize: 22, fontWeight: FontWeight.bold),
+                  icon: _isGoogleLoading
+                      ? SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: _primaryColor,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          'G',
+                          style: TextStyle(
+                            color: _primaryColor,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                  label: Text(
+                    _isGoogleLoading ? 'Signing in...' : 'Continue with Google',
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  label: const Text(
-                    'Continue with Google',
-                    style: TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Google login will be connected soon!')),
-                    );
-                  },
+                  onPressed: (_isLoading || _isGoogleLoading)
+                      ? null
+                      : _loginWithGoogle,
                 ),
               ),
               const SizedBox(height: 40),

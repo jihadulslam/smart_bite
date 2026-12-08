@@ -14,15 +14,6 @@ class PendingRecipesPage extends StatelessWidget {
           .collection('recipes')
           .doc(docId)
           .update({'status': 'approved'});
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recipe Approved! Now visible to all users.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -39,15 +30,6 @@ class PendingRecipesPage extends StatelessWidget {
           .collection('recipes')
           .doc(docId)
           .delete();
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recipe Rejected and Removed.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

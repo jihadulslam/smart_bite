@@ -331,12 +331,6 @@ class _MealPlanPageState extends State<MealPlanPage> {
 
       await batch.commit();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Added ${toAdd.length} ingredients to Grocery List!'),
-            backgroundColor: Colors.green,
-          ),
-        );
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const GroceryPage()),

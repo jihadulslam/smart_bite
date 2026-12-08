@@ -114,12 +114,6 @@ class _PreferencesPageState extends State<PreferencesPage> {
       }, SetOptions(merge: true));
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Kitchen preferences saved!'),
-            backgroundColor: Colors.green,
-          ),
-        );
         if (Navigator.canPop(context)) {
           Navigator.pop(context);
         } else {

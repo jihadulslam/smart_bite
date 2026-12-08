@@ -145,11 +145,6 @@ class _ExplorePageState extends State<ExplorePage> {
     final doc = await docRef.get();
     if (doc.exists) {
       await docRef.delete();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Removed from saved recipes')),
-        );
-      }
     } else {
       await docRef.set({
         'recipeId': recipeId,
@@ -159,14 +154,6 @@ class _ExplorePageState extends State<ExplorePage> {
         'imageUrl': imageUrl,
         'savedAt': FieldValue.serverTimestamp(),
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recipe saved!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     }
   }
 

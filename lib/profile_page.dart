@@ -285,15 +285,6 @@ class _ProfilePageState extends State<ProfilePage> {
         'profilePicBase64': base64Image,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile picture updated!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -925,11 +916,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   iconColor: Colors.grey.shade600,
                   onTap: () async {
                     await FirebaseAuth.instance.signOut();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Logged out successfully!')),
-                      );
-                    }
                   },
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'login_page.dart';
+import 'google_auth_helper.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -19,6 +20,28 @@ class _SignUpPageState extends State<SignUpPage> {
   // Variables for password visibility and checkbox
   bool _isObscure = true;
   bool _isAgreed = false;
+  bool _isGoogleLoading = false;
+
+  Future<void> _signUpWithGoogle() async {
+    setState(() => _isGoogleLoading = true);
+    try {
+      await GoogleAuthHelper.signInWithGoogle(context);
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Google sign-in failed.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Google sign-in failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
   
   // Custom brand color extracted from Figma (Maroon/Dark Red)
   final Color _primaryColor = const Color(0xFF7A232E);
@@ -69,11 +92,7 @@ class _SignUpPageState extends State<SignUpPage> {
       // Close loading dialog
       Navigator.pop(context);
 
-      // Show success message and navigate to Login Page
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account created successfully! Please log in.')),
-      );
-
+      // Navigate to Login Page
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -316,14 +335,21 @@ class _SignUpPageState extends State<SignUpPage> {
                       borderRadius: BorderRadius.circular(12)
                     ),
                   ),
-                  icon: const Icon(Icons.g_mobiledata, color: Colors.red, size: 36),
-                  label: const Text(
-                    'Continue with Google', 
-                    style: TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)
+                  icon: _isGoogleLoading
+                      ? SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: _primaryColor,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.g_mobiledata, color: Colors.red, size: 36),
+                  label: Text(
+                    _isGoogleLoading ? 'Signing in...' : 'Continue with Google',
+                    style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  onPressed: () {
-                    // TODO: Implement Google Sign-In logic
-                  },
+                  onPressed: _isGoogleLoading ? null : _signUpWithGoogle,
                 ),
               ),
               

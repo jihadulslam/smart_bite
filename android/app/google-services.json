@@ -12,7 +12,20 @@
           "package_name": "com.example.smart_bite"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "754414634472-kuieh21e0opg0739rnpuilc29dm64396.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.smart_bite",
+            "certificate_hash": "7c1a27a06f95d7d2c9ee612a5642bc76fab8e1bf"
+          }
+        },
+        {
+          "client_id": "754414634472-t0qp6kj664qt7qhb4l2bqin5u0mek2gv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB5gGPBZYfFWetg8orM_TfIB5IlGcGwdas"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "754414634472-t0qp6kj664qt7qhb4l2bqin5u0mek2gv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "754414634472-of8t03ur4somdnu2gal3fc06om0s69us.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.smartBite"
+              }
+            }
+          ]
         }
       }
     }

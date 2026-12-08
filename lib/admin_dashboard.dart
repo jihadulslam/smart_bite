@@ -228,10 +228,6 @@ class AdminDashboard extends StatelessWidget {
             context,
             MaterialPageRoute(builder: (context) => const UserActivityPage()),
           );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Navigating to $title...')),
-          );
         }
       },
       borderRadius: BorderRadius.circular(16),

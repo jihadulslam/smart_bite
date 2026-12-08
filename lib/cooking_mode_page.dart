@@ -105,12 +105,6 @@ class _CookingModePageState extends State<CookingModePage> {
           _remainingSeconds = 0;
           _isTimerRunning = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Step timer finished!'),
-            backgroundColor: Colors.green,
-          ),
-        );
       } else {
         setState(() => _remainingSeconds--);
       }
@@ -388,12 +382,6 @@ class _CookingModePageState extends State<CookingModePage> {
                     onPressed: () {
                       if (isLastStep) {
                         _timer?.cancel();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Great job! Meal is ready to serve.'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
                         Navigator.pop(context);
                       } else {
                         _goToStep(_currentStepIndex + 1);

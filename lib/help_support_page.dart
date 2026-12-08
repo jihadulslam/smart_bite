@@ -179,11 +179,7 @@ class HelpSupportPage extends StatelessWidget {
     required String subtitle,
   }) {
     return InkWell(
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Opening $title...')),
-        );
-      },
+      onTap: () {},
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(16),

@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'cooking_mode_page.dart';
 import 'nutrition_page.dart';
-import 'grocery_page.dart';
 
 class RecipeDetailPage extends StatefulWidget {
   final String? recipeId;
@@ -171,11 +170,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
     if (doc.exists) {
       await docRef.delete();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Removed from saved recipes')),
-        );
-      }
     } else {
       await docRef.set({
         'recipeId': recipeId,
@@ -185,14 +179,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         'imageUrl': imageUrl,
         'savedAt': FieldValue.serverTimestamp(),
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recipe saved!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
     }
   }
 
@@ -231,25 +217,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       }
 
       await batch.commit();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Added ${ingredients.length} ingredients to Grocery List!'),
-            backgroundColor: Colors.green,
-            action: SnackBarAction(
-              label: 'View',
-              textColor: Colors.white,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GroceryPage()),
-                );
-              },
-            ),
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

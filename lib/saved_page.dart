@@ -261,14 +261,6 @@ class SavedPage extends StatelessWidget {
                                   .collection('saved_recipes')
                                   .doc(recipeId)
                                   .delete();
-
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Removed from saved recipes'),
-                                  ),
-                                );
-                              }
                             },
                           ),
                         ],

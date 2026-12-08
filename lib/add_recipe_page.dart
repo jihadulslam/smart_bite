@@ -99,16 +99,6 @@ class _AddRecipePageState extends State<AddRecipePage> {
 
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              recipeStatus == 'approved'
-                  ? 'Recipe published live!'
-                  : 'Recipe submitted for admin approval!',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
       }
     } catch (e) {
       if (mounted) {
